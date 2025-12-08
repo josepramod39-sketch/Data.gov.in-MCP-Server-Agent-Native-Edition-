@@ -1,0 +1,7 @@
+fastmcp
+datagovindia
+python-dotenv
+tenacity
+requests
+pandas
+tabulate
