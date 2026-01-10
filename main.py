@@ -31,7 +31,7 @@ def clean_key(key: str) -> str:
 def search_datasets(query: str) -> str:
     """
     Search for datasets on data.gov.in. 
-    Returns a list of matching resources with their IDs, Titles, and Descriptions.
+    Returns a list of matching resources with their IDs, Titles, Descriptions, and Recency.
     
     Args:
         query: The search term (e.g., "pollution", "literacy").
@@ -40,6 +40,8 @@ def search_datasets(query: str) -> str:
         return "Error: DATAGOVINDIA_API_KEY not set."
         
     url = "https://api.data.gov.in/lists"
+    
+    # Strategy 1: Title Filter (High Precision)
     params = {
         "api-key": API_KEY,
         "format": "json",
@@ -51,22 +53,34 @@ def search_datasets(query: str) -> str:
         resp = requests.get(url, params=params, timeout=10)
         resp.raise_for_status()
         data = resp.json()
-        
         records = data.get("records", [])
+        
+        # Strategy 2: Global Search Fallback (High Recall)
+        if not records:
+            print(f"No results for title match '{query}', trying global search...")
+            # Remove filter, add 'q' param
+            params.pop("filters[title]")
+            params["q"] = query
+            
+            resp = requests.get(url, params=params, timeout=30)
+            resp.raise_for_status()
+            data = resp.json()
+            records = data.get("records", [])
+
         if not records:
             return f"No datasets found for '{query}'."
             
         # Format results for the LLM
         # We want to give it enough info to pick a resource.
-        # Key fields: index_name (ID), title, desc
         formatted = []
         for r in records:
             item = {
                 "id": r.get("index_name"),
                 "title": r.get("title"),
                 "description": r.get("desc"),
-                "source": r.get("source"),
-                "udpated": r.get("updated_date")
+                "last_updated": r.get("updated_date"), # Level 2 Optimization: Recency
+                "organization": r.get("org_type"),     # Level 2 Optimization: Context
+                "source": r.get("source")
             }
             formatted.append(item)
             
