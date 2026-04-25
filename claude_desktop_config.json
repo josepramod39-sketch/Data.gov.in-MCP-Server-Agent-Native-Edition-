@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "datagov": {
+      "command": "python",
+      "args": ["/absolute/path/to/main.py"],
+      "env": {
+        "DATAGOVINDIA_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
